@@ -1,0 +1,9 @@
+{
+  "name": "order-book",
+  "version": "1.0.0",
+  "description": "A small matching engine in TypeScript: price-time priority, no dependencies.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": { "test": "node --test test/*.test.ts", "bench": "node bench.ts" }
+}
