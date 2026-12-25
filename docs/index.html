@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>order-book · live demo</title>
+<style>
+  :root { --bg:#070b16; --card:#0f172a; --line:#1e293b; --text:#e2e8f0; --mute:#94a3b8; --buy:#34d399; --sell:#f87171; --accent:#60a5fa; }
+  * { box-sizing:border-box }
+  body { margin:0; background:radial-gradient(1200px 600px at 50% -10%,#14213d,var(--bg)); color:var(--text); font:15px/1.5 system-ui,sans-serif; min-height:100vh }
+  main { max-width:960px; margin:0 auto; padding:32px 16px }
+  h1 { margin:0; font-size:28px } p { color:var(--mute); margin:4px 0 24px } a { color:var(--accent) }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)) }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px }
+  h2 { margin:0 0 12px; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute) }
+  .row { position:relative; display:flex; justify-content:space-between; padding:3px 8px; font-variant-numeric:tabular-nums }
+  .row i { position:absolute; inset:1px 0 1px auto; border-radius:4px; opacity:.18; transition:width .25s }
+  .sell i { background:var(--sell) } .buy i { background:var(--buy) }
+  .sell b { color:var(--sell) } .buy b { color:var(--buy) }
+  .spread { text-align:center; color:var(--mute); border-block:1px solid var(--line); margin:6px 0; padding:4px }
+  label { display:inline-block; margin-right:8px; color:var(--mute) }
+  input { width:90px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 8px }
+  button { border:0; border-radius:8px; padding:8px 16px; font-weight:600; cursor:pointer; margin:12px 8px 0 0; background:var(--line); color:var(--text) }
+  button.buy { background:var(--buy); color:#052e1c } button.sell { background:var(--sell); color:#3b0a0a }
+  ol { list-style:none; margin:0; padding:0; max-height:280px; overflow:auto; font-variant-numeric:tabular-nums }
+</style>
+</head>
+<body>
+<main>
+  <h1>order-book</h1>
+  <p>A matching engine running in your browser. Best price first, then first come, first served. <a href="https://github.com/NahidBarekati/order-book">Source and tests</a></p>
+  <div class="grid">
+    <section><h2>Book</h2><div id="sells"></div><div class="spread" id="spread"></div><div id="buys"></div></section>
+    <section>
+      <h2>Your order</h2>
+      <label>Price <input id="price" type="number" min="1" value="100"></label>
+      <label>Qty <input id="qty" type="number" min="1" value="5"></label>
+      <div>
+        <button class="buy" data-side="buy">Buy</button><button class="sell" data-side="sell">Sell</button>
+        <button id="auto">Pause the market</button>
+      </div>
+      <p id="status" role="status"></p>
+      <h2>Trades</h2><ol id="trades"></ol>
+    </section>
+  </div>
+</main>
+<script type="module">
+import { OrderBook } from './order-book.js';
+
+const book = new OrderBook();
+const $ = (id) => document.getElementById(id);
+let next = 0, running = true;
+
+function send(side, price, qty, mine) {
+  const result = book.limit({ id: String(++next), side, price, qty });
+  for (const trade of result.trades ?? []) {
+    const item = document.createElement('li');
+    item.className = 'row ' + side;
+    item.innerHTML = `<b>${side}${mine ? ' (you)' : ''}</b><span>${trade.qty} @ ${trade.price}</span>`;
+    $('trades').prepend(item);
+  }
+  while ($('trades').children.length > 40) $('trades').lastChild.remove();
+  return result;
+}
+
+function draw() {
+  const sells = book.depth('sell', 8).reverse(), buys = book.depth('buy', 8);
+  const max = Math.max(1, ...[...sells, ...buys].map((level) => level.qty));
+  const rows = (levels, side) => levels.map((l) =>
+    `<div class="row ${side}"><i style="width:${(100 * l.qty) / max}%"></i><b>${l.price}</b><span>${l.qty}</span></div>`).join('');
+  $('sells').innerHTML = rows(sells, 'sell');
+  $('buys').innerHTML = rows(buys, 'buy');
+  const bid = book.best('buy'), ask = book.best('sell');
+  $('spread').textContent = bid && ask ? `spread ${ask - bid}` : 'spread –';
+}
+
+function market() {
+  const side = Math.random() < 0.5 ? 'buy' : 'sell';
+  const offset = Math.floor(Math.random() * 9) - 2;
+  send(side, 100 + (side === 'buy' ? -offset : offset), 1 + Math.floor(Math.random() * 9), false);
+  draw();
+}
+
+for (const button of document.querySelectorAll('button[data-side]')) {
+  button.addEventListener('click', () => {
+    const result = send(button.dataset.side, Number($('price').value), Number($('qty').value), true);
+    $('status').textContent = result.status === 'rejected'
+      ? 'Rejected: price and quantity must be whole numbers above zero.'
+      : `${result.status}, ${result.trades.length} trade(s), ${result.left} left`;
+    draw();
+  });
+}
+$('auto').addEventListener('click', () => {
+  running = !running;
+  $('auto').textContent = running ? 'Pause the market' : 'Resume the market';
+});
+
+for (let i = 0; i < 60; i++) market();
+setInterval(() => { if (running) market(); }, 700);
+</script>
+</body>
+</html>
