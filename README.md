@@ -4,6 +4,8 @@
 
 A small matching engine in TypeScript. Buyers and sellers leave orders; the book decides who trades with whom, at what price, and in what order. No dependencies.
 
+**[▶ Try the live demo](https://nahidbarekati.github.io/order-book/)**: the real engine, running in your browser.
+
 ```ts
 import { OrderBook } from './src/order-book.ts';
 
