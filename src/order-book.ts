@@ -37,6 +37,7 @@ export class OrderBook {
   best(side: Side): number | null { return this.#sides[side].at(-1)?.price ?? null; }
 
   depth(side: Side, n = 10): { price: number; qty: number; orders: number }[] {
+    if (n <= 0) return []; // slice(-0) would be the whole side
     return this.#sides[side].slice(-n).reverse().map(l => ({ price: l.price, qty: l.total, orders: l.orders.size }));
   }
 

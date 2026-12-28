@@ -42,3 +42,9 @@ test('20,000 random orders agree with a slow book that is easy to trust', () => 
   const total = (x: Side) => slow.filter(o => o.side === x).reduce((a, o) => a + o.qty, 0);
   for (const x of ['buy', 'sell'] as const) assert.equal(book.depth(x, 100).reduce((a, l) => a + l.qty, 0), total(x), 'nothing is lost'); assert.ok(bought && sold);
 });
+
+test('asking for no levels returns none', () => {
+  const book = new OrderBook();
+  book.limit({ id: 'a', side: 'buy', price: 10, qty: 1 });
+  assert.deepEqual(book.depth('buy', 0), []);
+});
